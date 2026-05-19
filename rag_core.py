@@ -2,12 +2,12 @@ import os
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import FAISS
+from langchain_community.vectorstores import Chroma
 
 DATA_DIR = "data"
-INDEX_DIR = "faiss_index"
+DB_DIR = "chroma_db"
 
-# ⚡ CACHE embeddings (IMPORTANT)
+
 def get_embeddings():
     return HuggingFaceEmbeddings(
         model_name="sentence-transformers/all-MiniLM-L6-v2"
@@ -25,35 +25,31 @@ def load_docs():
 
 def split_docs(docs):
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=800,
+        chunk_size=1500,
         chunk_overlap=150
     )
     return splitter.split_documents(docs)
 
 
-# ⚡ FAST FAISS LOADER
 def get_vectorstore():
     embeddings = get_embeddings()
 
-    if os.path.exists(INDEX_DIR):
-        print("⚡ Loading FAISS...")
-        return FAISS.load_local(
-            INDEX_DIR,
-            embeddings,
-            allow_dangerous_deserialization=True
+    if os.path.exists(DB_DIR):
+        return Chroma(
+            persist_directory=DB_DIR,
+            embedding_function=embeddings
         )
-
-    print("⏳ Building FAISS (1st time only)...")
 
     docs = load_docs()
     chunks = split_docs(docs)
 
-    db = FAISS.from_documents(chunks, embeddings)
-    db.save_local(INDEX_DIR)
-
-    return db
+    return Chroma.from_documents(
+        documents=chunks,
+        embedding=embeddings,
+        persist_directory=DB_DIR
+    )
 
 
 def get_retriever():
     db = get_vectorstore()
-    return db.as_retriever(search_kwargs={"k": 3})
+    return db.as_retriever(search_kwargs={"k": 5})

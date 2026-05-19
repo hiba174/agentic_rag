@@ -1,9 +1,12 @@
+streamlit
 langchain
 langchain-community
-langchain-groq
 langchain-huggingface
-faiss-cpu
+langchain-chroma
+langchain-groq
+langgraph
+chromadb
 sentence-transformers
-pypdf
+fpdf
 python-dotenv
-streamlit
+pypdf
